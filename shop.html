@@ -6,5 +6,5 @@
 initChrome();const u=new URLSearchParams(location.search);sort.value=u.get('sort')||'newest';
 sb.from('categories').select('name,slug').eq('is_active',true).order('sort_order').then(({data})=>{(data||[]).forEach(c=>cat.add(new Option(c.name,c.slug)));cat.value=u.get('cat')||'';});
 async function run(){g.innerHTML=skeleton(8);try{const r=await loadProducts({categorySlug:cat.value||null,sort:sort.value});n.textContent=r.length+' products';g.innerHTML=r.length?r.map(productCard).join(''):'<p class="msg">No products match.</p>'}catch(e){g.innerHTML='<p class="msg">Could not load products: '+esc(e.message)+'</p>'}}
-cat.onchange=sort.onchange=run;setTimeout(run,300);
+cat.onchange=sort.onchange=run;setTimeout(run,300); 
 </script></body></html>
