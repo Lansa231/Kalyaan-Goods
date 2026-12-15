@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="css/style.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="js/config.js"></script><script src="js/app.js"></script><title>Product | {store}</title></head><body>
+<div class="bar"></div><header class="nav"><a class="logo" href="index.html"></a><nav><a href="shop.html?sort=newest">New arrivals</a><a href="shop.html?cat=men">Men</a><a href="shop.html?cat=women">Women</a><a href="shop.html">Shop all</a></nav><div class="acts"><span id="acct"></span></div></header>
+<section class="wrap"><div id="box" class="msg">Loading...</div></section>
+<script>
+initChrome();const slug=new URLSearchParams(location.search).get('slug');let P,V=[],st={c:null,s:null,q:1,i:0};
+const vf=(c,s)=>V.find(v=>v.colour_id==c&&v.size_id==s),cur=()=>vf(st.c,st.s);
+(async()=>{
+ const{data,error}=await sb.from('products').select('id,name,brand,sku,description,regular_price,sale_price,fabric,material,fit,care_instructions,product_colours(id,name,hex,sort_order),product_sizes(id,label,sort_order),product_images(url,colour_id,is_main,sort_order)').eq('slug',slug).eq('status','active').maybeSingle();
+ if(error||!data){box.textContent='Product not found.';return}
+ P=data;document.title=P.name+' | '+document.title.split('| ')[1];
+ V=(await sb.from('storefront_stock').select('*').eq('product_id',P.id)).data||[];
+ P.product_colours.sort((a,b)=>a.sort_order-b.sort_order);P.product_sizes.sort((a,b)=>a.sort_order-b.sort_order);
+ st.c=(P.product_colours.find(c=>V.some(v=>v.colour_id==c.id&&v.available>0))||P.product_colours[0])?.id;draw()})();
+function draw(){
+ const v=cur(),price=v?v.price:(P.sale_price??P.regular_price),sale=Number(price)<Number(P.regular_price);
+ let im=P.product_images.filter(i=>i.colour_id==st.c||!i.colour_id);if(!im.length)im=P.product_images;
+ im.sort((a,b)=>(b.is_main-a.is_main)||(a.sort_order-b.sort_order));
+ const stock=v?(v.available<=0?'Out of stock':v.available<=5?'Only '+v.available+' left':'In stock'):'Select a size';
+ const mx=v?Math.max(v.available,1):1;if(st.q>mx)st.q=mx;
+ box.className='pd';box.innerHTML=`<div><div class="main"><img src="${esc(im[st.i]?.url||'')}" alt="${esc(P.name)}"></div><div class="th">${im.map((i,k)=>`<img class="${k==st.i?'on':''}" src="${esc(i.url)}" onclick="st.i=${k};draw()" alt="">`).join('')}</div></div>
+ <div><h1>${esc(P.name)}</h1><div>${sale?`<s style="color:var(--muted)">${money(P.regular_price)}</s> <b style="color:var(--sale);font-weight:500">${money(price)}</b>`:money(price)}</div>
+ <div class="note">${esc(P.brand||'')} SKU ${esc(v?v.sku:P.sku)}</div>
+ <div class="lbl">Colour: ${esc(P.product_colours.find(c=>c.id==st.c)?.name||'')}</div><div class="opts">${P.product_colours.map(c=>`<button class="c ${c.id==st.c?'on':''}" title="${esc(c.name)}" style="background:${esc(c.hex)}" ${V.some(x=>x.colour_id==c.id&&x.available>0)?'':'disabled'} onclick="st.c='${c.id}';st.s=null;st.i=0;draw()"></button>`).join('')}</div>
+ <div class="lbl">Size</div><div class="opts">${P.product_sizes.map(s=>{const x=vf(st.c,s.id);return`<button class="${s.id==st.s?'on':''}" ${x&&x.available>0?'':'disabled'} onclick="st.s='${s.id}';st.q=1;draw()">${esc(s.label)}</button>`}).join('')}</div>
+ <div class="note">${stock}</div><div class="lbl">Quantity</div><div class="qty"><button onclick="st.q=Math.max(1,st.q-1);draw()">-</button><span>${st.q}</span><button onclick="st.q=Math.min(${mx},st.q+1);draw()">+</button></div>
+ <div class="row"><button class="btn" onclick="add()" ${v&&v.available>0?'':'disabled'}>Add to cart</button><button class="btn ghost" onclick="wish()">Add to wishlist</button></div><div class="note" id="m"></div>
+ <div class="lbl">Details</div><p>${esc(P.description||'')}</p><p class="note">${[P.fabric,P.material,P.fit].filter(Boolean).map(esc).join(', ')}${P.care_instructions?'<br>Care: '+esc(P.care_instructions):''}</p></div>`}
+function add(){const v=cur();if(!v)return m.textContent='Choose a size first.';const c=getCart(),e=c.find(i=>i.variant_id==v.variant_id);
+ const q=Math.min((e?e.qty:0)+st.q,v.available);if(e)e.qty=q;else c.push({variant_id:v.variant_id,qty:q});setCart(c);m.textContent='Added to your cart.'}
+async function wish(){const{data:{session}}=await sb.auth.getSession();if(!session)return location.href='login.html';
+ let{data:w}=await sb.from('wishlists').select('id').eq('user_id',session.user.id).maybeSingle();
+ if(!w)w=(await sb.from('wishlists').insert({user_id:session.user.id}).select('id').single()).data;
+ const r=await sb.from('wishlist_items').upsert({wishlist_id:w.id,product_id:P.id});m.textContent=r.error?r.error.message:'Saved to your wishlist.'}
+</script></body></html>

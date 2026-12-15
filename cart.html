@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="css/style.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="js/config.js"></script><script src="js/app.js"></script><title>Cart | {store}</title></head><body>
+<div class="bar"></div><header class="nav"><a class="logo" href="index.html"></a><nav><a href="shop.html?sort=newest">New arrivals</a><a href="shop.html?cat=men">Men</a><a href="shop.html?cat=women">Women</a><a href="shop.html">Shop all</a></nav><div class="acts"><span id="acct"></span></div></header>
+<section class="wrap"><h2>Your cart</h2><div id="ci"></div></section>
+<script>
+initChrome();
+function chg(id,d){const c=getCart(),e=c.find(i=>i.variant_id==id);if(!e)return;e.qty+=d;setCart(c.filter(i=>i.qty>0));draw()}
+async function draw(){const cart=getCart(),ids=cart.map(i=>i.variant_id);
+ if(!ids.length){ci.innerHTML='<p class="msg">Your cart is empty. <a href="shop.html"><u>Continue shopping</u></a></p>';return}
+ const[{data:s},{data:vs}]=await Promise.all([sb.from('storefront_stock').select('*').in('variant_id',ids),sb.from('product_variants').select('id,product_id,products(name,slug),product_colours(name),product_sizes(label)').in('id',ids)]);
+ const{data:im}=await sb.from('product_images').select('product_id,url,is_main,sort_order').in('product_id',[...new Set((vs||[]).map(v=>v.product_id))]);
+ let sub=0,bad=false;
+ ci.innerHTML=cart.map(i=>{const v=(vs||[]).find(x=>x.id==i.variant_id),k=(s||[]).find(x=>x.variant_id==i.variant_id);if(!v||!k)return'';
+  const img=(im||[]).filter(x=>x.product_id==v.product_id).sort((a,b)=>(b.is_main-a.is_main)||(a.sort_order-b.sort_order))[0];
+  const ok=k.available>0,q=Math.min(i.qty,k.available);if(!ok||q<i.qty)bad=true;if(ok)sub+=q*k.price;
+  return`<div class="ci"><img src="${esc(img?.url||'')}" alt=""><div><a href="product.html?slug=${encodeURIComponent(v.products.slug)}"><b>${esc(v.products.name)}</b></a><div class="note">${esc(v.product_colours.name)} / ${esc(v.product_sizes.label)}</div>
+  ${ok?(q<i.qty?`<div class="err">Only ${k.available} left. Lower the quantity.</div>`:''):'<div class="err">Out of stock. Remove this item.</div>'}
+  <div class="qty" style="margin-top:8px"><button onclick="chg('${i.variant_id}',-1)">-</button><span>${i.qty}</span><button onclick="chg('${i.variant_id}',1)" ${i.qty>=k.available?'disabled':''}>+</button></div> <a href="#" class="note" onclick="chg('${i.variant_id}',-999);return false"><u>Remove</u></a></div>
+  <div>${ok?money(q*k.price):''}</div></div>`}).join('')+`<div class="sum"><div style="font-size:20px">Subtotal ${money(sub)}</div><p class="note">Delivery and discount codes are calculated at checkout.</p>${bad?'<p class="err">Fix the items marked above before checking out.</p>':''}</div>`}
+draw();
+</script></body></html>
