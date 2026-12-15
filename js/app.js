@@ -28,7 +28,12 @@ async function loadProducts({ categorySlug, sort = 'newest', limit = 48 } = {}) 
   return data;
 }
 
+const getCart = () => { try { return JSON.parse(localStorage.getItem('cart') || '[]'); } catch { return []; } };
+const setCart = c => { localStorage.setItem('cart', JSON.stringify(c)); updCount(); };
+const updCount = () => { const n = getCart().reduce((a, i) => a + i.qty, 0); document.querySelectorAll('.cc').forEach(e => e.textContent = n); };
+
 async function initChrome() {
+  document.querySelector('.acts')?.insertAdjacentHTML('afterbegin', '<a href="cart.html">Cart (<span class="cc">0</span>)</a>'); updCount();
   const [{ data: { session } }, { data: st }, { data: bar }] = await Promise.all([
     sb.auth.getSession(),
     sb.from('website_settings').select('value').eq('key', 'store').maybeSingle(),
