@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="css/style.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="js/config.js"></script><script src="js/app.js"></script><title>Account | {store}</title></head><body><div class="bar"></div><header class="nav"><a class="logo" href="index.html"></a><nav><a href="shop.html?sort=newest">New arrivals</a><a href="shop.html?cat=men">Men</a><a href="shop.html?cat=women">Women</a><a href="shop.html">Shop all</a></nav><div class="acts"><span id="acct"></span></div></header>
+<div class="box"><div class="tabs"><a class="on" data-t="in">Log in</a><a data-t="up">Create account</a><a data-t="rs">Reset password</a></div>
+<form id="f"><div id="up" hidden><label>Full name</label><input id="nm"><label>Phone</label><input id="ph" type="tel"></div>
+<label>Email</label><input id="em" type="email" required>
+<div id="pw"><label>Password</label><input id="p1" type="password" minlength="8"></div>
+<div id="up2" hidden><label>Confirm password</label><input id="p2" type="password"><label style="display:flex;gap:8px;align-items:center"><input id="tc" type="checkbox" style="width:auto"> I accept the terms and conditions</label></div>
+<button class="btn" id="go">Log in</button><div id="m"></div></form></div>
+<script>
+initChrome();let mode='in';
+document.querySelectorAll('.tabs a').forEach(a=>a.onclick=()=>{mode=a.dataset.t;document.querySelectorAll('.tabs a').forEach(x=>x.classList.toggle('on',x==a));up.hidden=up2.hidden=mode!='up';pw.hidden=mode=='rs';go.textContent={in:'Log in',up:'Create account',rs:'Send reset link'}[mode];m.textContent=''});
+f.onsubmit=async e=>{e.preventDefault();m.className='err';m.textContent='';let r;
+ if(mode=='in'){r=await sb.auth.signInWithPassword({email:em.value,password:p1.value});if(!r.error)return location.href='index.html'}
+ else if(mode=='up'){if(!nm.value.trim())return m.textContent='Enter your full name.';if(p1.value.length<8)return m.textContent='Password needs at least 8 characters.';
+  if(p1.value!==p2.value)return m.textContent='Passwords do not match.';if(!tc.checked)return m.textContent='Accept the terms to continue.';
+  r=await sb.auth.signUp({email:em.value,password:p1.value,options:{data:{full_name:nm.value.trim(),phone:ph.value.trim()},emailRedirectTo:location.origin+'/login.html'}});
+  if(!r.error){m.className='ok';return m.textContent='Check your email to verify your account, then log in.'}}
+ else{r=await sb.auth.resetPasswordForEmail(em.value,{redirectTo:location.origin+'/login.html'});if(!r.error){m.className='ok';return m.textContent='If that email has an account, a reset link is on its way.'}}
+ m.textContent=r.error.message};
+</script></body></html>
