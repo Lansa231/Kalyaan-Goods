@@ -15,6 +15,6 @@ async function draw(){const cart=getCart(),ids=cart.map(i=>i.variant_id);
   return`<div class="ci"><img src="${esc(img?.url||'')}" alt=""><div><a href="product.html?slug=${encodeURIComponent(v.products.slug)}"><b>${esc(v.products.name)}</b></a><div class="note">${esc(v.product_colours.name)} / ${esc(v.product_sizes.label)}</div>
   ${ok?(q<i.qty?`<div class="err">Only ${k.available} left. Lower the quantity.</div>`:''):'<div class="err">Out of stock. Remove this item.</div>'}
   <div class="qty" style="margin-top:8px"><button onclick="chg('${i.variant_id}',-1)">-</button><span>${i.qty}</span><button onclick="chg('${i.variant_id}',1)" ${i.qty>=k.available?'disabled':''}>+</button></div> <a href="#" class="note" onclick="chg('${i.variant_id}',-999);return false"><u>Remove</u></a></div>
-  <div>${ok?money(q*k.price):''}</div></div>`}).join('')+`<div class="sum"><div style="font-size:20px">Subtotal ${money(sub)}</div><p class="note">Delivery and discount codes are calculated at checkout.</p>${bad?'<p class="err">Fix the items marked above before checking out.</p>':''}</div>`}
+  <div>${ok?money(q*k.price):''}</div></div>`}).join('')+`<div class="sum"><div style="font-size:20px">Subtotal ${money(sub)}</div><p class="note">Delivery and discount codes are calculated at checkout.</p>${bad?'<p class="err">Fix the items marked above before checking out.</p>':'<a class="btn" href="checkout.html">Checkout</a>'}</div>`}
 draw();
 </script></body></html>
