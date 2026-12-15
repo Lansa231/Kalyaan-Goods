@@ -8,10 +8,12 @@ function productCard(p) {
   const pct = sale ? Math.round(100 - (p.sale_price / p.regular_price) * 100) : 0;
   const price = sale ? `<s>${money(p.regular_price)}</s><b>${money(p.sale_price)} (-${pct}%)</b>` : money(p.regular_price);
   const sw = (p.product_colours || []).map(c => `<i title="${esc(c.name)}" style="background:${esc(c.hex)}"></i>`).join('');
-  return `<a class="card" href="product.html?slug=${encodeURIComponent(p.slug)}"><div class="ph">${
-    imgs.slice(0, 2).map(i => `<img loading="lazy" src="${esc(i.url)}" alt="${esc(p.name)}">`).join('')}</div>
+  return `<a class="card" href="product.html?slug=${encodeURIComponent(p.slug)}"><div class="ph">${sale ? `<span class="tag">-${pct}%</span>` : ''}${
+    imgs.slice(0, 2).map(i => `<img loading="lazy" onload="this.classList.add('in')" src="${esc(i.url)}" alt="${esc(p.name)}">`).join('')}</div>
     <div class="nm">${esc(p.name)}</div><div class="pr">${price}</div><div class="sw">${sw}</div></a>`;
 }
+
+const skeleton = n => Array(n).fill('<div class="card sk"><div class="ph"></div><div class="l"></div><div class="l"></div></div>').join('');
 
 async function loadProducts({ categorySlug, sort = 'newest', limit = 48 } = {}) {
   let q = sb.from('products')
@@ -39,7 +41,15 @@ async function initChrome() {
     sb.from('website_settings').select('value').eq('key', 'store').maybeSingle(),
     sb.from('banners').select('title').eq('placement', 'announcement').eq('is_active', true).order('sort_order').limit(1)
   ]);
+  const hd = document.querySelector('header.nav');
+  if (hd && !hd.querySelector('.mb')) {
+    hd.insertAdjacentHTML('beforeend', '<button class="mb" aria-label="Menu">Menu</button>');
+    hd.querySelector('.mb').onclick = () => hd.classList.toggle('open');
+    const sc = () => hd.classList.toggle('sm', scrollY > 40); addEventListener('scroll', sc, { passive: true }); sc();
+  }
   const name = st?.value?.name || 'My Store';
+  if (!document.querySelector('footer')) document.body.insertAdjacentHTML('beforeend',
+    `<footer><div><a class="logo" href="index.html">${esc(name)}</a>Clothing for every day.</div><div><a href="shop.html">Shop all</a><a href="cart.html">Cart</a></div><div><a href="login.html">Account</a></div><small>&copy; ${new Date().getFullYear()} ${esc(name)}</small></footer>`);
   document.querySelectorAll('.logo').forEach(e => e.textContent = name);
   document.title = document.title.replace('{store}', name);
   const b = document.querySelector('.bar'); if (b) b.textContent = bar?.[0]?.title || '';
