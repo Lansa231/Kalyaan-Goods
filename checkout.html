@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="css/style.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="js/config.js"></script><script src="js/app.js"></script><title>Checkout | {store}</title>
+<style>.co{display:grid;grid-template-columns:1.4fr 1fr;gap:5vw;align-items:start}@media(max-width:860px){.co{grid-template-columns:1fr}}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.f2 .w{grid-column:1/-1}.co label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}.co input,.co textarea{width:100%}
+textarea{font:inherit;padding:11px 13px;border:1px solid var(--line);background:#fff}.opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);background:#fff;padding:14px;margin-bottom:10px;cursor:pointer}.opt input{width:auto;margin-top:4px}.opt:has(input:checked){border-color:var(--ink)}
+.sm{background:#fff;border:1px solid var(--line);padding:22px}.sm .ln2{display:flex;justify-content:space-between;gap:10px;padding:5px 0}.sm .tt{border-top:1px solid var(--line);margin-top:8px;padding-top:12px;font-size:18px}
+.rv{white-space:pre-line;background:#fff;border:1px solid var(--line);padding:14px;margin-bottom:12px}.pre{white-space:pre-line;background:#fff;border:1px solid var(--line);padding:14px}</style></head><body>
+<div class="bar"></div><header class="nav"><a class="logo" href="index.html"></a><nav><a href="shop.html?sort=newest">New arrivals</a><a href="shop.html?cat=men">Men</a><a href="shop.html?cat=women">Women</a><a href="shop.html">Shop all</a></nav><div class="acts"><span id="acct"></span></div></header>
+<section class="wrap"><h2>Checkout</h2><div id="root" class="msg">Loading...</div></section>
+<script>
+initChrome();
+const KEY=sessionStorage.getItem('idem')||crypto.randomUUID();sessionStorage.setItem('idem',KEY);
+let step=1,items=[],sub=0,fee=0,cfg={},F={},busy=false;
+const $=id=>document.getElementById(id);
+(async()=>{
+ const cart=getCart();if(!cart.length){root.innerHTML='Your cart is empty. <a href="shop.html"><u>Continue shopping</u></a>';return}
+ const[{data:{session}},{data:rs},ids]=await Promise.all([sb.auth.getSession(),sb.from('website_settings').select('key,value'),cart.map(i=>i.variant_id)]);
+ cfg=Object.fromEntries((rs||[]).map(r=>[r.key,r.value]));
+ if(!session&&cfg.checkout?.guest_checkout===false){location.href='login.html';return}
+ const[{data:s},{data:vs}]=await Promise.all([sb.from('storefront_stock').select('*').in('variant_id',ids),sb.from('product_variants').select('id,products(name),product_colours(name),product_sizes(label)').in('id',ids)]);
+ let bad=false;items=cart.map(i=>{const k=(s||[]).find(x=>x.variant_id==i.variant_id),v=(vs||[]).find(x=>x.id==i.variant_id);if(!k||!v||k.available<i.qty)bad=true;
+  return{variant_id:i.variant_id,qty:i.qty,price:k?.price||0,name:v?.products.name+' ('+v?.product_colours.name+' / '+v?.product_sizes.label+')'}});
+ if(bad){root.innerHTML='Some items are unavailable or low on stock. <a href="cart.html"><u>Review your cart</u></a>';return}
+ sub=items.reduce((a,i)=>a+i.price*i.qty,0);const d=cfg.delivery||{flat_fee:350};fee=d.free_over&&sub>=d.free_over?0:Number(d.flat_fee||0);
+ F.email=session?.user.email||'';draw()})();
+function draw(){
+ const tabs=['Details','Delivery','Payment','Review'].map((t,i)=>`<a class="${i+1==step?'on':''}">${i+1}. ${t}</a>`).join('');
+ const p={1:`<div class="f2"><div class="w"><label>Full name</label><input id="fn" value="${esc(F.fn||'')}"></div><div><label>Email</label><input id="em" type="email" value="${esc(F.email||'')}"></div><div><label>Phone</label><input id="ph" type="tel" value="${esc(F.ph||'')}"></div>
+  <div class="w"><label>Address line 1</label><input id="l1" value="${esc(F.l1||'')}"></div><div class="w"><label>Address line 2 (optional)</label><input id="l2" value="${esc(F.l2||'')}"></div><div><label>City</label><input id="ct" value="${esc(F.ct||'')}"></div><div><label>District</label><input id="ds" value="${esc(F.ds||'')}"></div><div><label>Postal code</label><input id="pc" value="${esc(F.pc||'')}"></div></div>`,
+ 2:`<label class="opt"><input type="radio" checked><span><b>Standard delivery</b><br><span class="note">${esc(cfg.delivery?.info||'')} ${fee?money(fee):'Free'}</span></span></label>`,
+ 3:`<label class="opt"><input type="radio" name="pm" value="cod" ${(F.pm||'cod')=='cod'?'checked':''}><span><b>Cash on delivery</b><br><span class="note">Pay the courier when your order arrives.</span></span></label><label class="opt"><input type="radio" name="pm" value="bank_transfer" ${F.pm=='bank_transfer'?'checked':''}><span><b>Bank transfer</b><br><span class="note">Bank details are shown after you place the order.</span></span></label>`,
+ 4:`<div class="rv">${esc(F.fn)}\n${esc(F.l1)}${F.l2?', '+esc(F.l2):''}, ${esc(F.ct)}\n${esc(F.ph)} | ${esc(F.email)}\nPayment: ${F.pm=='bank_transfer'?'Bank transfer':'Cash on delivery'}</div><label>Discount code (optional)</label><input id="cp" value="${esc(F.cp||'')}"><label style="margin-top:12px">Order note (optional)</label><textarea id="nt" rows="2">${esc(F.nt||'')}</textarea>`}[step];
+ root.className='';root.innerHTML=`<div class="co"><div><div class="tabs">${tabs}</div>${p}<div class="row">${step>1?'<button class="btn ghost" onclick="go(-1)">Back</button>':''}<button class="btn" id="nx" onclick="go(1)">${step==4?'Place order':'Continue'}</button></div><div class="err" id="er"></div></div>
+ <aside class="sm"><b>Order summary</b>${items.map(i=>`<div class="ln2"><span>${esc(i.name)} x ${i.qty}</span><span>${money(i.price*i.qty)}</span></div>`).join('')}<div class="ln2"><span>Subtotal</span><span>${money(sub)}</span></div><div class="ln2"><span>Delivery</span><span>${fee?money(fee):'Free'}</span></div><div class="ln2 tt"><span>Estimated total</span><span>${money(sub+fee)}</span></div><p class="note">The final total, including any discount code, is confirmed when you place the order.</p></aside></div>`}
+function save(){const v=i=>$(i)?.value.trim();if(step==1)Object.assign(F,{fn:v('fn'),email:v('em'),ph:v('ph'),l1:v('l1'),l2:v('l2'),ct:v('ct'),ds:v('ds'),pc:v('pc')});
+ if(step==3)F.pm=document.querySelector('input[name=pm]:checked')?.value;if(step==4)Object.assign(F,{cp:v('cp'),nt:v('nt')})}
+function go(d){if(busy)return;save();$('er').textContent='';
+ if(d>0){if(step==1&&(!F.fn||!F.l1||!F.ct||!/^\S+@\S+\.\S+$/.test(F.email||'')||!/^\+?[0-9 ]{9,15}$/.test(F.ph||'')))return $('er').textContent='Enter your name, a valid email, a phone number (9-15 digits), address and city.';
+  if(step==3&&!F.pm)return $('er').textContent='Choose a payment method.';if(step==4)return place()}
+ step+=d;draw();scrollTo(0,0)}
+async function place(){busy=true;$('nx').disabled=true;$('nx').textContent='Placing order...';
+ const{data,error}=await sb.functions.invoke('checkout',{body:{idempotency_key:KEY,email:F.email,method:F.pm||'cod',coupon:F.cp,note:F.nt,items:items.map(i=>({variant_id:i.variant_id,qty:i.qty})),
+  shipping:{full_name:F.fn,phone:F.ph,line1:F.l1,line2:F.l2,city:F.ct,district:F.ds,postal_code:F.pc}}});
+ busy=false;if(error||data?.error){let m=data?.error||'Could not place your order. Please try again.';try{m=(await error.context.json()).error||m}catch{}$('nx').disabled=false;$('nx').textContent='Place order';return $('er').textContent=m}
+ localStorage.removeItem('cart');sessionStorage.removeItem('idem');updCount();
+ root.innerHTML=`<div style="max-width:520px"><h2>Thank you, your order is placed.</h2><p>Order number <b>${esc(data.order_number)}</b>. Total <b>${money(data.total)}</b>.</p>
+ ${data.method=='bank_transfer'?`<p>Please transfer the total using your order number as the reference:</p><div class="pre">${esc(cfg.payment?.bank_details||'Bank details will be sent to you shortly.')}</div>`:'<p>You will pay in cash when the order is delivered.</p>'}
+ <p class="note">Keep your order number for any questions.</p><a class="btn" href="shop.html">Continue shopping</a></div>`;scrollTo(0,0)}
+</script></body></html>
