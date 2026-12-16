@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="css/style.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="js/config.js"></script><script src="js/app.js"></script><meta name="robots" content="noindex"><title>Team sign in</title></head><body>
+<div class="box"><h2 style="font-size:28px">Team sign in</h2><form id="f"><label>Email</label><input id="em" type="email" required autocomplete="username"><label>Password</label><input id="pw" type="password" required autocomplete="current-password"><button class="btn" id="b">Sign in</button><div class="err" id="m"></div></form></div>
+<script>
+f.onsubmit=async e=>{e.preventDefault();m.textContent='';b.disabled=true;
+ const{error}=await sb.auth.signInWithPassword({email:em.value,password:pw.value});if(error){b.disabled=false;return m.textContent='Invalid email or password.'}
+ const ps=['products.manage','inventory.view','orders.view','reports.view','customers.view','content.manage'],r=await Promise.all(ps.map(p=>sb.rpc('has_permission',{perm:p})));
+ if(!r.some(x=>x.data===true)){await sb.auth.signOut();b.disabled=false;return m.textContent='Invalid email or password.'}
+ location.href='admin.html'};
+</script></body></html>
