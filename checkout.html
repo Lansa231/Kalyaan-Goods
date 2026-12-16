@@ -21,7 +21,7 @@ const $=id=>document.getElementById(id);
   return{variant_id:i.variant_id,qty:i.qty,price:k?.price||0,name:v?.products.name+' ('+v?.product_colours.name+' / '+v?.product_sizes.label+')'}});
  if(bad){root.innerHTML='Some items are unavailable or low on stock. <a href="cart.html"><u>Review your cart</u></a>';return}
  sub=items.reduce((a,i)=>a+i.price*i.qty,0);const d=cfg.delivery||{flat_fee:350};fee=d.free_over&&sub>=d.free_over?0:Number(d.flat_fee||0);
- F.email=session?.user.email||'';draw()})();
+ window.LOGGED=!!session;F.email=session?.user.email||'';draw()})();
 function draw(){
  const tabs=['Details','Delivery','Payment','Review'].map((t,i)=>`<a class="${i+1==step?'on':''}">${i+1}. ${t}</a>`).join('');
  const p={1:`<div class="f2"><div class="w"><label>Full name</label><input id="fn" value="${esc(F.fn||'')}"></div><div><label>Email</label><input id="em" type="email" value="${esc(F.email||'')}"></div><div><label>Phone</label><input id="ph" type="tel" value="${esc(F.ph||'')}"></div>
@@ -44,5 +44,5 @@ async function place(){busy=true;$('nx').disabled=true;$('nx').textContent='Plac
  localStorage.removeItem('cart');sessionStorage.removeItem('idem');updCount();
  root.innerHTML=`<div style="max-width:520px"><h2>Thank you, your order is placed.</h2><p>Order number <b>${esc(data.order_number)}</b>. Total <b>${money(data.total)}</b>.</p>
  ${data.method=='bank_transfer'?`<p>Please transfer the total using your order number as the reference:</p><div class="pre">${esc(cfg.payment?.bank_details||'Bank details will be sent to you shortly.')}</div>`:'<p>You will pay in cash when the order is delivered.</p>'}
- <p class="note">Keep your order number for any questions.</p><a class="btn" href="shop.html">Continue shopping</a></div>`;scrollTo(0,0)}
+ ${LOGGED&&data.order_id?`<p><a class="btn ghost" target="_blank" href="receipt.html?id=${esc(data.order_id)}">Download receipt</a></p>`:'<p class="note">Log in to download receipts for your orders.</p>'}<p class="note">Keep your order number for any questions.</p><a class="btn" href="shop.html">Continue shopping</a></div>`;scrollTo(0,0)}
 </script></body></html>
