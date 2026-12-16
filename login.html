@@ -6,7 +6,7 @@
 <div id="up2" hidden><label>Confirm password</label><input id="p2" type="password"><label style="display:flex;gap:8px;align-items:center"><input id="tc" type="checkbox" style="width:auto"> I accept the terms and conditions</label></div>
 <button class="btn" id="go">Log in</button><div id="m"></div></form></div>
 <script>
-initChrome();let mode='in';
+initChrome();sb.auth.onAuthStateChange(e=>{if(e=='PASSWORD_RECOVERY')location.href='account.html#password'});let mode='in';
 document.querySelectorAll('.tabs a').forEach(a=>a.onclick=()=>{mode=a.dataset.t;document.querySelectorAll('.tabs a').forEach(x=>x.classList.toggle('on',x==a));up.hidden=up2.hidden=mode!='up';pw.hidden=mode=='rs';go.textContent={in:'Log in',up:'Create account',rs:'Send reset link'}[mode];m.textContent=''});
 f.onsubmit=async e=>{e.preventDefault();m.className='err';m.textContent='';let r;
  if(mode=='in'){r=await sb.auth.signInWithPassword({email:em.value,password:p1.value});if(!r.error)return location.href='index.html'}
