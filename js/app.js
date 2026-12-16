@@ -54,6 +54,6 @@ async function initChrome() {
   document.title = document.title.replace('{store}', name);
   const b = document.querySelector('.bar'); if (b) b.textContent = bar?.[0]?.title || '';
   const acc = document.querySelector('#acct');
-  if (acc) acc.innerHTML = session ? '<a href="#" id="out">Log out</a>' : '<a href="login.html">Account</a>';
+  if (acc) acc.innerHTML = session ? '<a href="account.html">Account</a> &nbsp; <a href="#" id="out">Log out</a>' : '<a href="login.html">Account</a>';
   document.querySelector('#out')?.addEventListener('click', async e => { e.preventDefault(); await sb.auth.signOut(); location.reload(); });
 }
