@@ -1,3 +1,4 @@
+document.documentElement.classList.add('js');
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = n => 'LKR ' + Number(n).toLocaleString('en-LK');
@@ -8,7 +9,7 @@ function productCard(p) {
   const pct = sale ? Math.round(100 - (p.sale_price / p.regular_price) * 100) : 0;
   const price = sale ? `<s>${money(p.regular_price)}</s><b>${money(p.sale_price)} (-${pct}%)</b>` : money(p.regular_price);
   const sw = (p.product_colours || []).map(c => `<i title="${esc(c.name)}" style="background:${esc(c.hex)}"></i>`).join('');
-  return `<a class="card" href="product.html?slug=${encodeURIComponent(p.slug)}"><div class="ph">${sale ? `<span class="tag">-${pct}%</span>` : ''}${
+  return `<a class="card" href="product.html?slug=${encodeURIComponent(p.slug)}"><div class="ph">${sale ? `<span class="tag">-${pct}%</span>` : ''}<span class="qv">View product</span>${
     imgs.slice(0, 2).map(i => `<img loading="lazy" onload="this.classList.add('in')" src="${esc(i.url)}" alt="${esc(p.name)}">`).join('')}</div>
     <div class="nm">${esc(p.name)}</div><div class="pr">${price}</div><div class="sw">${sw}</div></a>`;
 }
@@ -35,6 +36,8 @@ const setCart = c => { localStorage.setItem('cart', JSON.stringify(c)); updCount
 const updCount = () => { const n = getCart().reduce((a, i) => a + i.qty, 0); document.querySelectorAll('.cc').forEach(e => e.textContent = n); };
 
 async function initChrome() {
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.1 });
+  document.querySelectorAll('.rv').forEach(x => io.observe(x));
   document.querySelector('.acts')?.insertAdjacentHTML('afterbegin', '<a href="cart.html">Cart (<span class="cc">0</span>)</a>'); updCount();
   const [{ data: { session } }, { data: st }, { data: bar }] = await Promise.all([
     sb.auth.getSession(),
