@@ -2,13 +2,20 @@
 <div class="bar"></div><header class="nav"><a class="logo" href="index.html"></a><nav><a href="shop.html?sort=newest">New arrivals</a><a href="shop.html?cat=men">Men</a><a href="shop.html?cat=women">Women</a><a href="shop.html">Shop all</a></nav><div class="acts"><span id="acct"></span></div></header>
 <section class="hero"><div><h1><span class="ln"><span>Everyday clothing,</span></span><span class="ln"><span>made to last.</span></span></h1><p class="sub">Considered cuts and honest fabrics. New pieces arrive every week.</p><div class="cta"><a class="btn" href="shop.html?sort=newest">Shop new arrivals</a></div></div>
 <a class="hf" id="hf" href="shop.html"><div class="im"><img id="hi" alt=""></div><div class="cap" id="hc"></div></a></section>
-<section class="wrap"><div class="head"><h2>New arrivals</h2><a class="link" href="shop.html?sort=newest">View all</a></div><div class="grid" id="g"></div></section>
-<section class="wrap cats" id="cats"></section>
+<div class="mq"><div class="mt"><span>New arrivals every week</span><span>Island-wide delivery</span><span>Considered cuts, honest fabrics</span><span>Made for everyday</span><span>New arrivals every week</span><span>Island-wide delivery</span><span>Considered cuts, honest fabrics</span><span>Made for everyday</span></div></div>
+<section class="wrap rv"><div class="head"><h2>New arrivals</h2><a class="link" href="shop.html?sort=newest">View all</a></div><div class="grid" id="g"></div></section>
+<section class="wrap rv"><div class="head"><h2>Shop by category</h2></div><div class="tiles" id="tiles"></div></section>
+<section class="wrap rv" id="salew" hidden><div class="head"><h2>On sale</h2><a class="link" href="shop.html?sort=low">View all</a></div><div class="hs" id="sale"></div></section>
+<section class="news rv"><h2>Join the list</h2><p>Be first to hear about new arrivals and offers.</p><form id="nf"><input id="ne" type="email" placeholder="Your email address" required><button class="btn">Subscribe</button></form><div id="nm"></div></section>
 <script>
 initChrome();g.innerHTML=skeleton(8);
 loadProducts({sort:'newest',limit:8}).then(r=>{g.innerHTML=r.length?r.map(productCard).join(''):'<p class="msg">No products yet. Add some in the admin dashboard.</p>';
  const p=r[0];if(p){const m=(p.product_images||[]).sort((a,b)=>(b.is_main-a.is_main)||(a.sort_order-b.sort_order))[0];hf.href='product.html?slug='+encodeURIComponent(p.slug);
   if(m){hi.onload=()=>hi.classList.add('in');hi.src=m.url}hc.innerHTML='<span>'+esc(p.name)+'</span><span>'+money(p.sale_price??p.regular_price)+'</span>'}
 }).catch(e=>{g.innerHTML='<p class="msg">Could not load products: '+esc(e.message)+'</p>'});
-sb.from('categories').select('name,slug').eq('is_active',true).order('sort_order').then(({data})=>{cats.innerHTML=(data||[]).map(c=>'<a href="shop.html?cat='+encodeURIComponent(c.slug)+'">'+esc(c.name)+'</a>').join('')});
+Promise.all([sb.from('categories').select('id,name,slug,image_url').eq('is_active',true).order('sort_order'),sb.from('products').select('category_id,product_images(url,is_main,sort_order)').eq('status','active').limit(150)]).then(([{data:c},{data:p}])=>{
+ const im={};(p||[]).forEach(x=>{const i=(x.product_images||[]).sort((a,b)=>(b.is_main-a.is_main)||(a.sort_order-b.sort_order))[0];if(i&&!im[x.category_id])im[x.category_id]=i.url});
+ tiles.innerHTML=(c||[]).map(k=>'<a class="tile" href="shop.html?cat='+encodeURIComponent(k.slug)+'"><img loading="lazy" alt="" src="'+esc(k.image_url||im[k.id]||'')+'"><span>'+esc(k.name)+'</span></a>').join('')||'<p class="msg">Categories appear here once you add them.</p>'});
+sb.from('products').select('id,name,slug,regular_price,sale_price,product_colours(name,hex),product_images(url,is_main,sort_order)').eq('status','active').not('sale_price','is',null).limit(12).then(({data})=>{const s=(data||[]).filter(p=>Number(p.sale_price)<Number(p.regular_price));if(s.length){salew.hidden=false;sale.innerHTML=s.map(productCard).join('')}});
+nf.onsubmit=async e=>{e.preventDefault();const{error}=await sb.from('newsletter_subscribers').insert({email:ne.value.trim().toLowerCase()});nm.className=error&&error.code!='23505'?'err':'ok';nm.textContent=error&&error.code!='23505'?'Could not subscribe. Please try again.':'Thank you, you are on the list.';if(!error||error.code=='23505')nf.reset()};
 </script></body></html>
