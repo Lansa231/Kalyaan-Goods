@@ -57,11 +57,16 @@ async function initChrome() {
   document.title = document.title.replace('{store}', name);
   const b = document.querySelector('.bar'); if (b) b.textContent = bar?.[0]?.title || '';
   const acc = document.querySelector('#acct');
-  let adminLink = '';
+  let adminLink = '', isStaff = false;
   if (session) {
     const { data: rl } = await sb.from('user_roles').select('role_key').eq('user_id', session.user.id);
-    if ((rl || []).some(r => r.role_key !== 'distributor')) adminLink = '<a href="admin.html">Admin</a> &nbsp; ';
+    if ((rl || []).some(r => r.role_key !== 'distributor')) isStaff = true; adminLink = '<a href="admin.html">Admin</a> &nbsp; ';
   }
   if (acc) acc.innerHTML = session ? adminLink + '<a href="account.html">Account</a> &nbsp; <a href="#" id="out">Log out</a>' : '<a href="login.html">Account</a>';
+  if (!document.querySelector('.tabbar')) {
+    const f = (location.pathname.split('/').pop() || 'index').replace(/\.html$/, ''), on = n => [].concat(n).includes(f) ? ' class="on"' : '';
+    document.body.insertAdjacentHTML('beforeend', `<nav class="tabbar"><a href="index.html"${on('index')}>Home</a><a href="shop.html"${on(['shop', 'product'])}>Shop</a><a href="cart.html"${on(['cart', 'checkout'])}>Cart (<span class="cc">0</span>)</a>${isStaff ? '<a href="admin.html">Admin</a>' : ''}<a href="${session ? 'account.html' : 'login.html'}"${on(['account', 'login'])}>Account</a></nav>`);
+    updCount();
+  }
   document.querySelector('#out')?.addEventListener('click', async e => { e.preventDefault(); await sb.auth.signOut(); location.reload(); });
 }
