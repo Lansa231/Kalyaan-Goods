@@ -57,6 +57,11 @@ async function initChrome() {
   document.title = document.title.replace('{store}', name);
   const b = document.querySelector('.bar'); if (b) b.textContent = bar?.[0]?.title || '';
   const acc = document.querySelector('#acct');
-  if (acc) acc.innerHTML = session ? '<a href="account.html">Account</a> &nbsp; <a href="#" id="out">Log out</a>' : '<a href="login.html">Account</a>';
+  let adminLink = '';
+  if (session) {
+    const { data: rl } = await sb.from('user_roles').select('role_key').eq('user_id', session.user.id);
+    if ((rl || []).some(r => r.role_key !== 'distributor')) adminLink = '<a href="admin.html">Admin</a> &nbsp; ';
+  }
+  if (acc) acc.innerHTML = session ? adminLink + '<a href="account.html">Account</a> &nbsp; <a href="#" id="out">Log out</a>' : '<a href="login.html">Account</a>';
   document.querySelector('#out')?.addEventListener('click', async e => { e.preventDefault(); await sb.auth.signOut(); location.reload(); });
 }
