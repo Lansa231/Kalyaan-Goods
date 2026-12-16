@@ -9,7 +9,7 @@
 initChrome();sb.auth.onAuthStateChange(e=>{if(e=='PASSWORD_RECOVERY')location.href='account.html#password'});let mode='in';
 document.querySelectorAll('.tabs a').forEach(a=>a.onclick=()=>{mode=a.dataset.t;document.querySelectorAll('.tabs a').forEach(x=>x.classList.toggle('on',x==a));up.hidden=up2.hidden=mode!='up';pw.hidden=mode=='rs';go.textContent={in:'Log in',up:'Create account',rs:'Send reset link'}[mode];m.textContent=''});
 f.onsubmit=async e=>{e.preventDefault();m.className='err';m.textContent='';let r;
- if(mode=='in'){r=await sb.auth.signInWithPassword({email:em.value,password:p1.value});if(!r.error)return location.href='index.html'}
+ if(mode=='in'){r=await sb.auth.signInWithPassword({email:em.value,password:p1.value});if(!r.error){const ps=['products.manage','inventory.view','orders.view','reports.view','customers.view','content.manage'],x=await Promise.all(ps.map(q=>sb.rpc('has_permission',{perm:q})));return location.href=x.some(y=>y.data===true)?'admin.html':'index.html'}}
  else if(mode=='up'){if(!nm.value.trim())return m.textContent='Enter your full name.';if(p1.value.length<8)return m.textContent='Password needs at least 8 characters.';
   if(p1.value!==p2.value)return m.textContent='Passwords do not match.';if(!tc.checked)return m.textContent='Accept the terms to continue.';
   r=await sb.auth.signUp({email:em.value,password:p1.value,options:{data:{full_name:nm.value.trim(),phone:ph.value.trim()},emailRedirectTo:location.origin+'/login.html'}});
